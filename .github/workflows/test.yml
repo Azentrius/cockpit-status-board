@@ -346,7 +346,8 @@ jobs:
           tar -cf - test/e2e_cockpit.py test/e2e | sh tools/vm.sh root runuser -u ci -- tar -C /home/ci/sb -xf -
           sh tools/vm.sh copy /root/sb dist/*.rpm
           sh tools/vm.sh root env PY="$PY" PLAYWRIGHT="$(grep '^playwright==' test/requirements.txt)" sh -es << 'EOF'
-          dnf install -y -q cockpit-ws cockpit-bridge cockpit-system openssh-server iproute policycoreutils-python-utils "$PY"
+          # libatomic: for the Node that Playwright brings, not in Rocky's cloud image.
+          dnf install -y -q cockpit-ws cockpit-bridge cockpit-system openssh-server iproute policycoreutils-python-utils libatomic "$PY"
           dnf install -y -q /root/sb/cockpit-status-board-*.rpm
           rpm -q cockpit-status-board cockpit-ws cockpit-bridge openssh-server selinux-policy-targeted
           e=/home/ci/sb/test/e2e
