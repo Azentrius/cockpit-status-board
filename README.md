@@ -197,16 +197,15 @@ itself, and nothing is checked on a system that only installs the package.
 |---|---|---|---|
 | Status Board | Ubuntu 24.04 with Cockpit from its backports and other hosts over SSH; Debian 13 and Ubuntu 26.04 the same with their own Cockpit; Rocky Linux 9.8 and 10.2 the same, with SELinux enforcing; the page against a stand-in for Cockpit in Chromium | Fedora 43, AlmaLinux 9 and 10 | |
 | Host Settings | Ubuntu 24.04, Debian 13 and Ubuntu 26.04 with systemd, ntfy and postfix, and in a real Cockpit; Rocky Linux 9.8 and 10.2 with SELinux enforcing, without opening the page | Fedora 43, AlmaLinux 9 and 10 | |
-| Update Gaps | Ubuntu 24.04 in a real Cockpit; its checks on Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04 in containers | Fedora 43, Rocky Linux 9 and 10 | Fedora, RHEL and openSUSE: the package installs, but the add-on checks nothing there (apt systems only); releases and the package repository carry no `.rpm` |
+| Update Gaps | Ubuntu 24.04, Debian 13 and Ubuntu 26.04 in a real Cockpit; its checks on Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04 in containers | Fedora 43, Rocky Linux 9 and 10 | Fedora, RHEL and openSUSE: the package installs, but the add-on checks nothing there (apt systems only); releases and the package repository carry no `.rpm` |
 | Security Monitor | Ubuntu 24.04, Debian 13 and Ubuntu 26.04 with UFW, fail2ban and Docker, in a real Cockpit; scenarios derived from four Ubuntu servers | Fedora 43 | Fedora, RHEL and openSUSE: not supported yet; releases carry no `.rpm`, and the package repository serves it for Debian and Ubuntu only |
-| Image Update Monitor | Ubuntu 24.04 with Docker Engine and Compose, and in a real Cockpit; Rocky Linux 9.8 and 10.2 the same, with Docker's `docker-ce` and SELinux enforcing | Debian 12 and 13, Ubuntu 22.04, Fedora 43, AlmaLinux 9 and 10, openSUSE Leap 16.0 | Podman, Compose 1.x and below 2.8, Swarm, Kubernetes, rootless Docker, systems without systemd |
-| Cron Jobs | Ubuntu 24.04 with its own Cockpit and the one of its backports; Rocky Linux 9 and 10 with cronie and SELinux enforcing | Debian 13, Fedora 43, AlmaLinux 9 and 10 | BusyBox cron (Alpine) |
+| Image Update Monitor | Ubuntu 24.04 with Docker Engine and Compose, and in a real Cockpit; Debian 13 and Ubuntu 26.04 the same with Docker's `docker-ce`; Rocky Linux 9.8 and 10.2 the same with `docker-ce` and SELinux enforcing | Debian 12, Ubuntu 22.04, Fedora 43, AlmaLinux 9 and 10, openSUSE Leap 16.0 | Podman, Compose 1.x and below 2.8, Swarm, Kubernetes, rootless Docker, systems without systemd |
+| Cron Jobs | Ubuntu 24.04 with its own Cockpit and the one of its backports; Debian 13 and Ubuntu 26.04 with their own Cockpit and cron; Rocky Linux 9 and 10 with cronie and SELinux enforcing | Fedora 43, AlmaLinux 9 and 10 | BusyBox cron (Alpine) |
 
 Beyond these columns each README names the systems that are expected to work but untested (for
-most add-ons Debian 12 and Ubuntu 22.04, for some Debian 13 and Ubuntu 26.04 as well, with Cockpit
-264 or newer); they have not been shown to work. A Fedora, RHEL or openSUSE host may carry the
-packages of Update Gaps and Security Monitor, but neither add-on checks anything there, so they
-cover nothing on such a host.
+most add-ons Debian 12 and Ubuntu 22.04, with Cockpit 264 or newer); they have not been shown to
+work. A Fedora, RHEL or openSUSE host may carry the packages of Update Gaps and Security Monitor,
+but neither add-on checks anything there, so they cover nothing on such a host.
 
 ## Install, update, uninstall
 
