@@ -7,9 +7,9 @@ add-on has to send, and what the board accepts from it, is the **status contract
 The Cockpit code named here is that of Cockpit 360 (Ubuntu 26.04),
 `https://github.com/cockpit-project/cockpit/blob/360/<path>`. The board was written against it and
 tested against a stand-in for Cockpit (`test/web/mock-cockpit.js`), in CI against a real Cockpit
-with SSH to the test machine itself (`test/e2e_cockpit.py`, on Ubuntu and in Rocky Linux VMs with
-SELinux enforcing), and by hand on a bastion with real
-hosts; see "Tested against real Cockpit" at the end.
+with SSH to the test machine itself (`test/e2e_cockpit.py`, on Ubuntu 24.04 and in VMs of Debian 13,
+Ubuntu 26.04 and Rocky Linux with SELinux enforcing), and by hand on a bastion with real hosts; see
+"Tested against real Cockpit" at the end.
 
 ## Hosts
 
@@ -390,12 +390,16 @@ closed port. It checks:
   `connect_host`), then connects and opens the page;
 - that the board finds the shell's meta tag `allow-multihost`.
 
-The job `e2e-el` runs the same test in Rocky Linux 9 and 10 VMs (`tools/vm.sh`) with SELinux
-enforcing and the distribution's Cockpit, with the `.rpm` installed. The test runs there as the
-machine's user `ci`, so the bridge runs in the domain of a user who logged in, as on a bastion.
-The SSH server of the other hosts listens on port 2022, which SELinux lets `sshd` bind once the
-port has the type `ssh_port_t` (`semanage port -a`). The job fails on every SELinux denial from
-the start of the test to its end.
+The job `e2e-vm` runs the same test in VMs (`tools/vm.sh`), with the package of the build installed
+and the distribution's own Cockpit: Debian 13 (Cockpit 337) and Ubuntu 26.04 (Cockpit 360) with the
+`.deb`, Rocky Linux 9 and 10 with the `.rpm`. The images are the distributions' cloud images, pinned
+by date and checksum in `tools/vm.sh`. The test runs there as the machine's user `ci`, who logged in
+over SSH, as on a bastion; the browser stays on the runner.
+
+On Rocky Linux SELinux is enforcing, so the bridge runs in the domain of a user who logged in. The
+SSH server of the other hosts listens on port 2022, which SELinux lets `sshd` bind once the port has
+the type `ssh_port_t` (`semanage port -a`). There the job fails on every SELinux denial from the
+start of the test to its end.
 
 **The shared suite** (workflow `e2e-suite`, on every pull request, every push to `main` and by
 hand) installs this repository's candidate with the real packages of Security Monitor and Host
