@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 – 2026-12-26
+
+A finding's evidence reads as complete only while the check behind it is in time.
 
 - **Fix, evidence of a finding:** the task of a single finding says "complete" only while the check
   behind it is in time, as the task of an entry already did. With data out of date it kept saying
