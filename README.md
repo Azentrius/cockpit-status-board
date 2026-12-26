@@ -283,7 +283,7 @@ A short walk through the suite for a host behind the bastion, here web1 with the
    that a change reaches you while the board is closed. Then the heartbeat to an external watchdog
    (Uptime Kuma or Healthchecks) that runs outside the hosts it watches: the heartbeat says that the
    notifier ran and delivered, not that the host is fine, and the watchdog alarms when it stops.
-   Host Settings adds the heartbeat in a later version; its README says how to set it up.
+   Host Settings has the heartbeat since 0.2.0; its README says how to set it up.
 4. **A task.** On the board, Needs attention lists what to do, for example "5432/tcp postgres" on
    web1, reachable from the internet, with its evidence ("Checked 20:50, complete") and what
    resolves it. Host Settings tells the same finding once, as it appears.

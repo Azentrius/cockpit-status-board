@@ -156,9 +156,9 @@ addresses", "known to be exploited", "fix available", "summary only", "findings 
 gap of a host with a target profile "expected for role web" or "not expected here"), what the
 add-on or the page says about it, and three facts: since when, the evidence ("Checked 20:50,
 complete": the time of the check that owns the item, else the item's, else the answer's; complete
-or partial only where a check owns the item, from `findings.complete` for a finding; for an item,
-complete only while its check is `checked` and in time and, where the item has findings, its list
-is complete as well, so an answer with `"complete": true, "total": 1, "list": []` gives its item
+or partial only where a check owns the item, and complete only while that check is `checked` and in
+time; for a finding, and for an item that has findings, its list is complete (`findings.complete`)
+as well, so an answer with `"complete": true, "total": 1, "list": []` gives its item
 "partial"), and what resolves it. Its button opens the add-on on its host through `jumpTo()`, with the same checks as a
 tile: at the finding's link, else its item's; at the item's link; at the gap check's link, else the
 link of its item; for a gap without checks at the key item's link; for a host its Overview; for

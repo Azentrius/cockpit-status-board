@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Fix, evidence of a finding:** the task of a single finding says "complete" only while the check
+  behind it is in time, as the task of an entry already did. With data out of date it kept saying
+  "Checked 20:50, complete".
+- **README:** the heartbeat to an external watchdog is there since Host Settings 0.2.0; the walk
+  through the suite still called it a later version.
+
 ## 0.4.0 – 2026-11-01
 
 A check that a host's target profile names counts only when its add-on reports it.
