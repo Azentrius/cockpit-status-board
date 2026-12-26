@@ -267,27 +267,30 @@ jobs:
           name: e2e-screenshots
           path: test/shots/
 
-  # The same test on the RHEL rebuilds, in a Rocky Linux VM with SELinux enforcing (tools/vm.sh:
-  # the pinned cloud image under KVM on this runner), with the .rpm of this build and the
-  # distribution's Cockpit. The setup of the job e2e happens in the machine, and the test runs
-  # there as the machine's user ci, who is not root. Its Cockpit runs as ci without login, from a
-  # copy of cockpit-ws (the original's label would take it into the web server's confined domain),
-  # so the bridge runs as ci in the domain of a user who logged in, with the ssh-agent, as on a
-  # bastion. SELinux lets sshd bind port 2022 once the port has the type ssh_port_t (semanage, as
-  # for any SSH server on another port). The browser stays on this runner behind a Playwright
-  # server bound to 127.0.0.1, which an SSH tunnel brings into the machine; the machine's port 9091
-  # is forwarded here. The test fails on every SELinux denial between its mark and its end. A
-  # pilot: not yet a required check.
-  e2e-el:
-    name: e2e (${{ matrix.os }}, SELinux enforcing)
+  # The same test on more systems, each in a VM (tools/vm.sh: the distribution's pinned cloud image
+  # under KVM on this runner), with the package of this build and the distribution's own Cockpit:
+  # Debian 13, Ubuntu 26.04, and for the RHEL rebuilds Rocky Linux 9 and 10 with SELinux enforcing.
+  # The setup of the job e2e happens in the machine, and the test runs there as the machine's user
+  # ci, who is not root. Its Cockpit runs as ci without login, from a copy of cockpit-ws (under
+  # SELinux the original's label would take it into the web server's confined domain), so the bridge
+  # runs as ci like that of a user who logged in, with the ssh-agent, as on a bastion. The browser
+  # stays on this runner behind a Playwright server bound to 127.0.0.1, which an SSH tunnel brings
+  # into the machine; the machine's port 9091 is forwarded here.
+  # Rocky Linux: SELinux lets sshd bind port 2022 once the port has the type ssh_port_t (semanage,
+  # as for any SSH server on another port), and the job fails on every SELinux denial between its
+  # mark and its end. These two are required checks, so their names stay as they are.
+  e2e-vm:
+    name: e2e (${{ matrix.name }})
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: rocky-9, python: python3.12 }
-          - { os: rocky-10, python: python3 }
+          - { os: debian-13, name: debian-13, python: python3, selinux: false }
+          - { os: ubuntu-26.04, name: ubuntu-26.04, python: python3, selinux: false }
+          - { os: rocky-9, name: "rocky-9, SELinux enforcing", python: python3.12, selinux: true }
+          - { os: rocky-10, name: "rocky-10, SELinux enforcing", python: python3, selinux: true }
     env:
       VM_PORTS: "9091"
     steps:
@@ -325,7 +328,7 @@ jobs:
         env:
           OS: ${{ matrix.os }}
         run: echo "name=$(sh tools/vm.sh image "$OS")" >> "$GITHUB_OUTPUT"
-      - name: The cloud image (kept between runs by its pinned name; tools/vm.sh checks its SHA-256)
+      - name: The cloud image (kept between runs by its pinned name; tools/vm.sh checks its checksum)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/azentrius-vm
@@ -344,12 +347,27 @@ jobs:
         run: |
           sh tools/vm.sh root install -d -o ci -g ci /home/ci/sb
           tar -cf - test/e2e_cockpit.py test/e2e | sh tools/vm.sh root runuser -u ci -- tar -C /home/ci/sb -xf -
-          sh tools/vm.sh copy /root/sb dist/*.rpm
+          sh tools/vm.sh copy /root/sb dist/*.rpm dist/*.deb tools/apt-update.sh
           sh tools/vm.sh root env PY="$PY" PLAYWRIGHT="$(grep '^playwright==' test/requirements.txt)" sh -es << 'EOF'
-          # libatomic: for the Node that Playwright brings, not in Rocky's cloud image.
-          dnf install -y -q cockpit-ws cockpit-bridge cockpit-system openssh-server iproute policycoreutils-python-utils libatomic "$PY"
-          dnf install -y -q /root/sb/cockpit-status-board-*.rpm
-          rpm -q cockpit-status-board cockpit-ws cockpit-bridge openssh-server selinux-policy-targeted
+          # libatomic: for the Node that Playwright brings, not in every cloud image.
+          if command -v apt-get > /dev/null; then
+              export DEBIAN_FRONTEND=noninteractive
+              sh /root/sb/apt-update.sh
+              # From /dev/null: this script is standard input, which a package's own script could read.
+              apt-get install -y -qq --no-install-recommends cockpit-ws cockpit-bridge cockpit-system \
+                  openssh-server iproute2 curl libatomic1 python3-venv < /dev/null > /dev/null
+              apt-get install -y -qq --no-install-recommends /root/sb/cockpit-status-board_*.deb < /dev/null > /dev/null
+              dpkg-query -W cockpit-status-board cockpit-ws cockpit-bridge openssh-server
+              ws=/usr/lib/cockpit/cockpit-ws
+              # sshd's own folder, which only its service makes
+              install -d -m 755 /run/sshd
+          else
+              dnf install -y -q cockpit-ws cockpit-bridge cockpit-system openssh-server iproute policycoreutils-python-utils libatomic "$PY"
+              dnf install -y -q /root/sb/cockpit-status-board-*.rpm
+              rpm -q cockpit-status-board cockpit-ws cockpit-bridge openssh-server selinux-policy-targeted
+              ws=/usr/libexec/cockpit-ws
+              semanage port -a -t ssh_port_t -p tcp 2022
+          fi
           e=/home/ci/sb/test/e2e
           install -d /usr/share/cockpit/e2e /usr/lib/cockpit-e2e
           install -m 644 "$e/addon/manifest.json" "$e/addon/index.html" "$e/addon/probe.js" /usr/share/cockpit/e2e/
@@ -359,11 +377,10 @@ jobs:
           install -m 644 "$e/99-webui.json" /etc/cockpit/machines.d/99-webui.json
           echo "127.0.0.1 e2e-peer e2e-locked e2e-closed" >> /etc/hosts
           useradd -m -s /bin/sh e2elocked
-          semanage port -a -t ssh_port_t -p tcp 2022
           install -m 644 "$e/sshd_config" /etc/ssh/sshd_config-e2e
           install -d -m 755 /etc/ssh/e2e-keys
           ssh-keygen -A
-          install -m 755 /usr/libexec/cockpit-ws /usr/local/bin/cockpit-ws-e2e
+          install -m 755 "$ws" /usr/local/bin/cockpit-ws-e2e
           if systemctl is-active --quiet firewalld; then firewall-cmd -q --add-port=9091/tcp; fi
           loginctl enable-linger ci
           runuser -u ci -- "$PY" -m venv /home/ci/sb/venv
@@ -435,6 +452,7 @@ jobs:
           if [ "$up" != 1 ]; then cat "$RUNNER_TEMP/playwright-server.log"; exit 1; fi
           sh tools/vm.sh back 3333
       - name: The SELinux check catches a denial on purpose; then the mark in the audit log
+        if: matrix.selinux
         run: |
           sh tools/vm.sh avc-selftest
           sh tools/vm.sh avc-mark
@@ -442,22 +460,23 @@ jobs:
         run: |
           sh tools/vm.sh root runuser -u ci -- sh -c "'cd /home/ci/sb && E2E_SSHD_LOG=/var/log/sshd-e2e.log PLAYWRIGHT_WS=ws://127.0.0.1:3333/ venv/bin/python test/e2e_cockpit.py'"
       - name: No SELinux denials during the test
+        if: matrix.selinux
         run: sh tools/vm.sh avc-check
       - name: Logs
         if: always()
         run: |
-          mkdir -p e2e-el
-          sh tools/vm.sh fetch e2e-el /home/ci/sb/test/shots || true
-          sh tools/vm.sh fetch e2e-el /home/ci/sb/cockpit-ws.log || true
-          sh tools/vm.sh fetch e2e-el /var/log/sshd-e2e.log || true
-          sh tools/vm.sh logs e2e-el || true
-          cp "$RUNNER_TEMP/playwright-server.log" e2e-el/ 2> /dev/null || true
+          mkdir -p e2e-vm
+          sh tools/vm.sh fetch e2e-vm /home/ci/sb/test/shots || true
+          sh tools/vm.sh fetch e2e-vm /home/ci/sb/cockpit-ws.log || true
+          sh tools/vm.sh fetch e2e-vm /var/log/sshd-e2e.log || true
+          sh tools/vm.sh logs e2e-vm || true
+          cp "$RUNNER_TEMP/playwright-server.log" e2e-vm/ 2> /dev/null || true
       - name: Keep the screenshots and the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-${{ matrix.os }}
-          path: e2e-el/
+          path: e2e-vm/
 
   # Secrets in the files and in the whole history (gitleaks, pinned with its checksum). The
   # findings are redacted in the log; GitHub's own secret scanning with push protection runs
