@@ -972,6 +972,8 @@
             items.forEach(item => {
                 const check = owner.has(item.id) ? owner.get(item.id) : null;
                 const at = check && check.checkedAt !== null ? check.checkedAt : item.checkedAt !== null ? item.checkedAt : st.checkedAt;
+                /* evidence is complete only while the owning check is checked and in time */
+                const inTime = check !== null && checkCoverage(check, now).coverage === "checked";
                 let shown = false;
                 if (item.findings) {
                     item.findings.list.forEach(f => {
@@ -984,14 +986,13 @@
                         add({ kind: "finding", key: host.key + "/" + tile.pkg + "/finding:" + f.fid, state: f.state, title: f.title, item, finding: f,
                               since: f.since, isNew: f.since !== null && now - f.since < NEW_MS,
                               exposure: f.exposure, exploited: f.exploited, fix: f.fix, link: f.link || item.link || "",
-                              evidence: at !== null ? { at, complete: item.findings.complete } : null });
+                              evidence: at !== null ? { at, complete: item.findings.complete && inTime } : null });
                     });
                 }
                 if (shown || rank(item.state) < RANK.info) return;
-                /* complete only while the owning check is checked and in time; an item with
-                   findings besides only where its list is complete, as its findings' tasks say
-                   ("complete": true, "total": 1, "list": [] is no evidence that nothing is left) */
-                const inTime = check !== null && checkCoverage(check, now).coverage === "checked";
+                /* an item with findings besides only where its list is complete, as its findings'
+                   tasks say ("complete": true, "total": 1, "list": [] is no evidence that nothing
+                   is left) */
                 const complete = item.findings ? item.findings.complete && inTime : check ? inTime : null;
                 add({ kind: "item", key: host.key + "/" + tile.pkg + "/item:" + item.id, state: item.state, title: item.title, item, summaryOnly,
                       link: item.link || "",

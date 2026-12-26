@@ -1156,6 +1156,16 @@ t("buildTasks: the evidence of a finding says complete only for a complete list"
     assert.deepStrictEqual(tasksFor("ext-complete-total-0-checked.json"), [], "counts none, lists none: nothing to do");
 });
 
+t("buildTasks: the evidence of a finding says complete only while its check is in time", () => {
+    const answer = status("ext-complete-no-total.json");
+    const at = now => tasksOf(SB.buildBoard([okHost("h", true, [["security", "security"]], { security: answer })], now), now).tasks
+        .filter(x => x.kind === "finding").map(x => [x.finding.fid, x.state, x.evidence.complete]);
+    const inTime = at(NOW);
+    assert.deepStrictEqual(inTime.map(x => x[2]), [true, true]);
+    /* the same answer an hour later, its check out of date: the findings stay, their evidence is no longer complete */
+    assert.deepStrictEqual(at(NOW + 3600e3), inTime.map(x => [x[0], x[1], false]));
+});
+
 t("buildTasks: the evidence of an item with findings says complete only for a complete list", () => {
     /* the item's task of an answer of the Security Monitor (ext-complete-total-1-empty.json, changed) at the time now */
     const itemTask = (change, now) => {
